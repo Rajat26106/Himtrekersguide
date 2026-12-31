@@ -24,10 +24,47 @@ const treks = [
 
 function App() {
   const [search, setSearch] = React.useState("");
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [message, setMessage] = React.useState("");
 
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    setMessage("Registering...");
+
+    try {
+      const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: name,
+          email: email,
+          password: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage("Registration successful!");
+        setName("");
+        setEmail("");
+        setPassword("");
+      } else {
+        setMessage(data.message || "Registration failed.");
+      }
+
+    } catch (error) {
+      setMessage("Server connection failed. Please try again.");
+    }
+  }
 
   return h("div", null,
 
@@ -38,6 +75,7 @@ function App() {
       h("div", null,
         h("a", { href: "#home" }, "Home"),
         h("a", { href: "#treks" }, "Treks"),
+        h("a", { href: "#register" }, "Register"),
         h("a", { href: "#about" }, "About")
       )
     ),
@@ -54,7 +92,6 @@ function App() {
       h("h2", null, "Popular Treks"),
 
       h("input", {
-        type: "text",
         placeholder: "Search trek...",
         value: search,
         onChange: e => setSearch(e.target.value)
@@ -66,10 +103,7 @@ function App() {
             className: "card",
             key: t.name
           },
-            h("img", {
-              src: t.image,
-              alt: t.name
-            }),
+            h("img", { src: t.image, alt: t.name }),
             h("h3", null, t.name),
             h("p", null, "Location: " + t.location),
             h("p", null, "Level: " + t.level)
@@ -81,6 +115,44 @@ function App() {
         h("p", null, "No trek found.")
     ),
 
+    h("section", { id: "register" },
+      h("h2", null, "Create Your Account"),
+
+      h("form", { onSubmit: handleRegister },
+
+        h("input", {
+          type: "text",
+          placeholder: "Enter your name",
+          value: name,
+          required: true,
+          onChange: e => setName(e.target.value)
+        }),
+
+        h("input", {
+          type: "email",
+          placeholder: "Enter your email",
+          value: email,
+          required: true,
+          onChange: e => setEmail(e.target.value)
+        }),
+
+        h("input", {
+          type: "password",
+          placeholder: "Create password (minimum 8 characters)",
+          value: password,
+          minLength: 8,
+          required: true,
+          onChange: e => setPassword(e.target.value)
+        }),
+
+        h("button", { type: "submit" },
+          "Register Now"
+        )
+      ),
+
+      h("p", { role: "status" }, message)
+    ),
+
     h("section", { id: "about" },
       h("h2", null, "About Us"),
       h("p", null,
@@ -89,7 +161,7 @@ function App() {
     ),
 
     h("footer", null,
-      "© 2026 Himalayan Trekkers Guide"
+      "© 2027 Himalayan Trekkers Guide"
     )
   );
 }
