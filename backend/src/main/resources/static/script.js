@@ -76,6 +76,7 @@ function App() {
         h("a", { href: "#home" }, "Home"),
         h("a", { href: "#treks" }, "Treks"),
         h("a", { href: "#register" }, "Register"),
+        h("a", { href: "#login" }, "Login"),
         h("a", { href: "#about" }, "About")
       )
     ),
