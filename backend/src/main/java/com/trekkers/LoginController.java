@@ -20,7 +20,7 @@ public class LoginController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map&lt;String, String&gt; data) {
+    public ResponseEntity<?> login(@RequestBody Map<String, String> data) {
 
         String email = data.get("email");
         String password = data.get("password");
