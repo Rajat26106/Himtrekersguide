@@ -32,6 +32,34 @@ function App() {
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
+  async function handleLogin(e) {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const email = form.elements.email.value;
+  const password = form.elements.password.value;
+
+  setMessage("Logging in...");
+
+  try {
+    const response = await fetch(
+      "https://himtrekersguide.onrender.com/api/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email, password })
+      }
+    );
+
+    const data = await response.json();
+    setMessage(data.message || "Login failed.");
+
+  } catch (error) {
+    setMessage("Server connection failed.");
+  }
+  }
 
   async function handleRegister(e) {
     e.preventDefault();
