@@ -62,6 +62,7 @@ function App() {
 
       if (response.ok) {
         setLoggedInUser(data);
+        console.log("LOGIN DATA:", data);
         setMessage("Login successful!");
       } else {
         setLoggedInUser(null);
