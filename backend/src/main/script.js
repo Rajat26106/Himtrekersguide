@@ -30,6 +30,11 @@ function App() {
   const [message, setMessage] = React.useState("");
   const [loggedInUser, setLoggedInUser] = React.useState(null);
 
+  const [selectedTrek, setSelectedTrek] = React.useState("Triund Trek");
+  const [bookingDate, setBookingDate] = React.useState("");
+  const [people, setPeople] = React.useState(1);
+  const [bookingMessage, setBookingMessage] = React.useState("");
+
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
@@ -62,7 +67,6 @@ function App() {
 
       if (response.ok) {
         setLoggedInUser(data);
-        console.log("LOGIN DATA:", data);
         setMessage("Login successful!");
       } else {
         setLoggedInUser(null);
@@ -108,8 +112,56 @@ function App() {
     }
   }
 
+  async function handleBooking(e) {
+    e.preventDefault();
+
+    if (!loggedInUser) {
+      setBookingMessage("Please login before booking.");
+      return;
+    }
+
+    setBookingMessage("Submitting booking...");
+
+    try {
+      const response = await fetch(
+        "https://himtrekersguide.onrender.com/api/bookings",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: loggedInUser.name,
+            email: loggedInUser.email,
+            trekName: selectedTrek,
+            bookingDate: bookingDate,
+            people: Number(people)
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setBookingMessage(
+          "Booking request submitted! Booking ID: " + data.bookingId +
+          " | Status: " + data.status
+        );
+        setBookingDate("");
+        setPeople(1);
+      } else {
+        setBookingMessage(
+          data.message || "Booking failed. Please try again."
+        );
+      }
+    } catch (error) {
+      setBookingMessage("Server connection failed. Please try again.");
+    }
+  }
+
   function handleLogout() {
     setLoggedInUser(null);
+    setBookingMessage("");
     setMessage("You have logged out.");
   }
 
@@ -125,6 +177,7 @@ function App() {
         h("a", { href: "#register" }, "Register"),
         h("a", { href: "#login" }, "Login"),
         h("a", { href: "#dashboard" }, "Dashboard"),
+        h("a", { href: "#booking" }, "Book Trek"),
         h("a", { href: "#about" }, "About")
       )
     ),
@@ -155,7 +208,13 @@ function App() {
             h("img", { src: t.image, alt: t.name }),
             h("h3", null, t.name),
             h("p", null, "Location: " + t.location),
-            h("p", null, "Level: " + t.level)
+            h("p", null, "Level: " + t.level),
+            h("button", {
+              onClick: () => {
+                setSelectedTrek(t.name);
+                window.location.hash = "booking";
+              }
+            }, "Book This Trek")
           )
         )
       ),
@@ -204,6 +263,7 @@ function App() {
       h("h2", null, "Login"),
 
       h("form", { onSubmit: handleLogin },
+
         h("input", {
           type: "email",
           name: "email",
@@ -226,10 +286,71 @@ function App() {
 
     loggedInUser && h("section", { id: "dashboard" },
       h("h2", null, "Welcome to Your Dashboard!"),
-      h("h3", null, "Hello, " + loggedInUser.name),
+      h("h3", null, "Hello, " + (loggedInUser.name || "Trekker")),
       h("p", null, "Email: " + loggedInUser.email),
       h("p", null, "You are successfully logged in."),
+      h("a", { href: "#booking" }, "Book Your Trek"),
+      h("br"),
+      h("br"),
       h("button", { onClick: handleLogout }, "Logout")
+    ),
+
+    loggedInUser && h("section", { id: "booking" },
+      h("h2", null, "Book Your Trek"),
+      h("p", null, "Name: " + loggedInUser.name),
+      h("p", null, "Email: " + loggedInUser.email),
+
+      h("form", { onSubmit: handleBooking },
+
+        h("label", null, "Select Trek"),
+
+        h("select", {
+          value: selectedTrek,
+          required: true,
+          onChange: e => setSelectedTrek(e.target.value)
+        },
+          treks.map(t =>
+            h("option", {
+              key: t.name,
+              value: t.name
+            }, t.name)
+          )
+        ),
+
+        h("br"),
+        h("br"),
+
+        h("label", null, "Booking Date"),
+
+        h("input", {
+          type: "date",
+          value: bookingDate,
+          min: new Date().toLocaleDateString("en-CA"),
+          required: true,
+          onChange: e => setBookingDate(e.target.value)
+        }),
+
+        h("br"),
+        h("br"),
+
+        h("label", null, "Number of People"),
+
+        h("input", {
+          type: "number",
+          min: 1,
+          max: 20,
+          value: people,
+          required: true,
+          onChange: e => setPeople(e.target.value)
+        }),
+
+        h("br"),
+        h("br"),
+
+        h("button", { type: "submit" }, "Submit Booking")
+      ),
+
+      h("p", { role: "status" }, bookingMessage)
     ),
 
     h("section", { id: "about" },
