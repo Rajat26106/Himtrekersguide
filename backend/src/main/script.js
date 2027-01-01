@@ -28,7 +28,7 @@ function App() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [message, setMessage] = React.useState("");
-
+const [loggedInUser, setLoggedInUser] = React.useState(null);
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
