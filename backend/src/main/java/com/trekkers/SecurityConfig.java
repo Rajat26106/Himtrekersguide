@@ -41,6 +41,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                 .requestMatchers(
+                    "/",
+                    "/index.html",
+                    "/style.css",
+                    "/script.js",
+                    "/api/health",
                     "/api/register",
                     "/api/login"
                 ).permitAll()
@@ -69,7 +74,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of(
-            "https://rajat26106.github.io"
+            "https://rajat26106.github.io",
+            "https://himtrekersguide.onrender.com"
         ));
 
         config.setAllowedMethods(List.of(
@@ -77,7 +83,8 @@ public class SecurityConfig {
         ));
 
         config.setAllowedHeaders(List.of(
-            "Authorization", "Content-Type"
+            "Authorization",
+            "Content-Type"
         ));
 
         config.setAllowCredentials(false);
