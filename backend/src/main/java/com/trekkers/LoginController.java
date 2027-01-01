@@ -38,8 +38,10 @@ public class LoginController {
                 .body(Map.of("message", "Invalid email or password"));
         }
 
-        return ResponseEntity.ok(
-            Map.of("message", "Credentials verified")
-        );
+       return ResponseEntity.ok(Map.of(
+    "message", "Credentials verified",
+    "name", user.getName(),
+    "email", user.getEmail()
+)); 
     }
 }
