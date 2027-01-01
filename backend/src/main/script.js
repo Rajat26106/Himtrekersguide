@@ -185,6 +185,12 @@ const [loggedInUser, setLoggedInUser] = React.useState(null);
 
       h("p", { role: "status" }, message)
     ),
+           loggedInUser && h("section", { id: "dashboard" },
+  h("h2", null, "Welcome to Your Dashboard!"),
+  h("h3", null, "Hello, " + loggedInUser.name),
+  h("p", null, "Email: " + loggedInUser.email),
+  h("p", null, "You are successfully logged in.")
+),
            
            h("section", { id: "login" },
   h("h2", null, "Login"),
