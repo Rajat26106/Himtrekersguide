@@ -39,10 +39,22 @@ function App() {
   const [adminMessage, setAdminMessage] = React.useState("");
   const [showAdmin, setShowAdmin] = React.useState(false);
 
+  const [adminTab, setAdminTab] = React.useState("overview");
+  const [bookingSearch, setBookingSearch] = React.useState("");
+  const [userSearch, setUserSearch] = React.useState("");
+
   const isAdmin = loggedInUser?.role === "ADMIN";
 
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const pendingBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "pending"
+  );
+
+  const confirmedBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "confirmed"
   );
 
   // REGISTER
@@ -108,6 +120,7 @@ function App() {
         setShowAdmin(false);
         setAdminBookings([]);
         setAdminMessage("");
+        setAdminTab("overview");
         form.reset();
 
         setTimeout(() => {
@@ -130,6 +143,7 @@ function App() {
     setAdminBookings([]);
     setAdminMessage("");
     setShowAdmin(false);
+    setAdminTab("overview");
     setMessage("You have logged out.");
     window.location.hash = "home";
   }
@@ -157,9 +171,7 @@ function App() {
       });
 
       if (!response.ok) {
-        setAdminMessage(
-          "Unable to load bookings. Please login again."
-        );
+        setAdminMessage("Unable to load bookings.");
         return;
       }
 
@@ -325,7 +337,7 @@ function App() {
       )
     ),
 
-    // REGISTER FORM
+    // REGISTER
 
     !loggedInUser && h("section", {
       id: "register",
@@ -352,6 +364,7 @@ function App() {
           type: "password",
           name: "password",
           placeholder: "Create Password",
+          minLength: 8,
           required: true
         }),
 
@@ -361,7 +374,7 @@ function App() {
       h("p", null, message)
     ),
 
-    // LOGIN FORM
+    // LOGIN
 
     !loggedInUser && h("section", {
       id: "login",
@@ -426,36 +439,141 @@ function App() {
 
     isAdmin && showAdmin && h("section", {
       id: "admin",
-      className: "dashboard"
+      className: "admin-panel"
     },
-      h("h2", null, "Admin Dashboard"),
 
-      h("h3", null, "All Booking Requests"),
+      h("h2", null, "Admin Control Panel"),
+      h("p", null, "Himalayan Trekkers Guide"),
 
-      h("p", null,
-        "Total Bookings: " + adminBookings.length
+      // STATISTICS
+
+      h("div", { className: "admin-stats" },
+
+        h("div", { className: "admin-stat" },
+          h("h3", null, adminBookings.length),
+          h("p", null, "Total Bookings")
+        ),
+
+        h("div", { className: "admin-stat" },
+          h("h3", null, pendingBookings.length),
+          h("p", null, "Pending Bookings")
+        ),
+
+        h("div", { className: "admin-stat" },
+          h("h3", null, confirmedBookings.length),
+          h("p", null, "Confirmed Bookings")
+        ),
+
+        h("div", { className: "admin-stat" },
+          h("h3", null, "—"),
+          h("p", null, "Registered Users")
+        )
       ),
 
-      h("button", {
-        type: "button",
-        onClick: openAdmin
-      }, "Refresh Bookings"),
+      // TABS
 
-      h("p", null, adminMessage),
+      h("div", { className: "admin-tabs" },
 
-      h("div", { className: "trek-container" },
-        adminBookings.map(b =>
-          h("div", {
-            className: "trek-card",
-            key: b.id
-          },
-            h("h3", null, "Booking #" + b.id),
-            h("p", null, "Name: " + b.name),
-            h("p", null, "Email: " + b.email),
-            h("p", null, "Trek: " + b.trekName),
-            h("p", null, "Date: " + b.bookingDate),
-            h("p", null, "People: " + b.people),
-            h("p", null, "Status: " + b.status)
+        h("button", {
+          className: adminTab === "overview" ? "active-tab" : "",
+          onClick: () => setAdminTab("overview")
+        }, "Overview"),
+
+        h("button", {
+          className: adminTab === "bookings" ? "active-tab" : "",
+          onClick: () => setAdminTab("bookings")
+        }, "All Bookings"),
+
+        h("button", {
+          className: adminTab === "users" ? "active-tab" : "",
+          onClick: () => setAdminTab("users")
+        }, "Registered Users")
+      ),
+
+      // OVERVIEW
+
+      adminTab === "overview" && h("div", {
+        className: "admin-content"
+      },
+        h("h3", null, "Dashboard Overview"),
+        h("p", null, "Welcome, " + loggedInUser.name),
+        h("p", null, "Total booking requests: " + adminBookings.length),
+        h("p", null, "Pending: " + pendingBookings.length),
+        h("p", null, "Confirmed: " + confirmedBookings.length),
+
+        h("button", {
+          onClick: openAdmin
+        }, "Refresh Dashboard")
+      ),
+
+      // ALL BOOKINGS
+
+      adminTab === "bookings" && h("div", {
+        className: "admin-content"
+      },
+
+        h("h3", null, "All Booking Requests"),
+
+        h("input", {
+          type: "text",
+          placeholder: "Search name, email or trek...",
+          value: bookingSearch,
+          onChange: e => setBookingSearch(e.target.value)
+        }),
+
+        h("p", null, adminMessage),
+
+        h("div", { className: "admin-records" },
+
+          adminBookings
+            .filter(b =>
+              [b.name, b.email, b.trekName]
+                .join(" ")
+                .toLowerCase()
+                .includes(bookingSearch.toLowerCase())
+            )
+            .map(b =>
+              h("div", {
+                className: "admin-record",
+                key: b.id
+              },
+                h("h3", null, "Booking #" + b.id),
+                h("p", null, "Name: " + b.name),
+                h("p", null, "Email: " + b.email),
+                h("p", null, "Trek: " + b.trekName),
+                h("p", null, "Date: " + b.bookingDate),
+                h("p", null, "People: " + b.people),
+                h("p", null, "Status: " + b.status)
+              )
+            )
+        ),
+
+        h("button", {
+          onClick: openAdmin
+        }, "Refresh Bookings")
+      ),
+
+      // REGISTERED USERS
+
+      adminTab === "users" && h("div", {
+        className: "admin-content"
+      },
+        h("h3", null, "Registered Users"),
+
+        h("input", {
+          type: "text",
+          placeholder: "Search registered users...",
+          value: userSearch,
+          onChange: e => setUserSearch(e.target.value)
+        }),
+
+        h("div", { className: "admin-record" },
+          h("h3", null, "Users Database"),
+          h("p", null,
+            "Registered users list is not connected yet."
+          ),
+          h("p", null,
+            "Real user records will appear after a verified database connection is added."
           )
         )
       )
