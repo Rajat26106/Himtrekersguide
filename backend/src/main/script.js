@@ -215,22 +215,7 @@ const [loggedInUser, setLoggedInUser] = React.useState(null);
 
   h("p", { role: "status" }, message)
 ),
-  h("form", {
-    onSubmit: e => e.preventDefault()
-  },
-    h("input", {
-      type: "email",
-      placeholder: "Enter your email",
-      required: true
-    }),
-    h("input", {
-      type: "password",
-      placeholder: "Enter your password",
-      required: true
-    }),
-    h("button", { type: "submit" }, "Login")
-  )
-),
+  
 
     h("section", { id: "about" },
       h("h2", null, "About Us"),
