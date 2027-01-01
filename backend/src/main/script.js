@@ -99,6 +99,7 @@ function App() {
 
       if (response.ok) {
         setLoggedInUser(data);
+        window.location.hash = "dashboard";
         setMessage("Login successful!");
         form.reset();
       } else {
