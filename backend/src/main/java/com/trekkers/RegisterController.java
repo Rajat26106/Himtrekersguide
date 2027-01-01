@@ -8,7 +8,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "https://rajat26106.github.io")
 public class RegisterController {
 
     private final UserRepository userRepository;
@@ -26,21 +26,35 @@ public class RegisterController {
 
         if (user.getName() == null || user.getName().isBlank()
             || user.getEmail() == null || user.getEmail().isBlank()
-            || user.getPassword() == null || user.getPassword().length() < 8) {
-            return ResponseEntity.badRequest()
-                .body(Map.of("message", "Valid name, email and 8-character password required"));
+            || user.getPassword() == null
+            || user.getPassword().length() < 8) {
+
+            return ResponseEntity.badRequest().body(
+                Map.of("message",
+                "Valid name, email and 8-character password required")
+            );
         }
 
         if (userRepository.existsByEmail(user.getEmail())) {
-            return ResponseEntity.badRequest()
-                .body(Map.of("message", "Email already registered"));
+            return ResponseEntity.badRequest().body(
+                Map.of("message", "Email already registered")
+            );
         }
 
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        // Never accept ADMIN role from public registration
+        user.setRole("USER");
+
+        user.setPassword(
+            passwordEncoder.encode(user.getPassword())
+        );
+
         User savedUser = userRepository.save(user);
 
         return ResponseEntity.ok(
-            Map.of("message", "Registration successful", "id", savedUser.getId())
+            Map.of(
+                "message", "Registration successful",
+                "id", savedUser.getId()
+            )
         );
     }
 }
