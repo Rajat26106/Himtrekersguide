@@ -66,7 +66,7 @@ function App() {
     setMessage("Registering...");
 
     try {
-      const response = await fetch("/api/register", {
+      const response = await fetch("https://himtrekersguide.onrender.com/api/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -181,8 +181,30 @@ function App() {
 
       h("p", { role: "status" }, message)
     ),
+           
            h("section", { id: "login" },
   h("h2", null, "Login"),
+
+  h("form", { onSubmit: handleLogin },
+    h("input", {
+      type: "email",
+      name: "email",
+      placeholder: "Enter your email",
+      required: true
+    }),
+
+    h("input", {
+      type: "password",
+      name: "password",
+      placeholder: "Enter your password",
+      required: true
+    }),
+
+    h("button", { type: "submit" }, "Login")
+  ),
+
+  h("p", { role: "status" }, message)
+),
   h("form", {
     onSubmit: e => e.preventDefault()
   },
