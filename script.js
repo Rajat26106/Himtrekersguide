@@ -1,0 +1,240 @@
+
+const h = React.createElement;
+
+const treks = [
+  {
+    name: "Triund Trek",
+    location: "Dharamshala",
+    level: "Easy",
+    image: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=800"
+  },
+  {
+    name: "Kareri Lake Trek",
+    location: "Kangra",
+    level: "Moderate",
+    image: "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=800"
+  },
+  {
+    name: "Indrahar Pass",
+    location: "Dhauladhar",
+    level: "Difficult",
+    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800"
+  }
+];
+
+function App() {
+  const [search, setSearch] = React.useState("");
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [message, setMessage] = React.useState("");
+
+  const filtered = treks.filter(t =>
+    t.name.toLowerCase().includes(search.toLowerCase())
+  );
+  async function handleLogin(e) {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const email = form.elements.email.value;
+  const password = form.elements.password.value;
+
+  setMessage("Logging in...");
+
+  try {
+    const response = await fetch(
+      "https://himtrekersguide.onrender.com/api/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email, password })
+      }
+    );
+
+    const data = await response.json();
+    setMessage(data.message || "Login failed.");
+
+  } catch (error) {
+    setMessage("Server connection failed.");
+  }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    setMessage("Registering...");
+
+    try {
+      const response = await fetch("https://himtrekersguide.onrender.com/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: name,
+          email: email,
+          password: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage("Registration successful!");
+        setName("");
+        setEmail("");
+        setPassword("");
+      } else {
+        setMessage(data.message || "Registration failed.");
+      }
+
+    } catch (error) {
+      setMessage("Server connection failed. Please try again.");
+    }
+  }
+
+  return h("div", null,
+
+    h("nav", null,
+      h("div", { className: "logo" },
+        "🏔 Himalayan Trekkers"
+      ),
+      h("div", null,
+        h("a", { href: "#home" }, "Home"),
+        h("a", { href: "#treks" }, "Treks"),
+        h("a", { href: "#register" }, "Register"),
+        h("a", { href: "#login" }, "Login"),
+        h("a", { href: "#about" }, "About")
+      )
+    ),
+
+    h("header", { className: "hero", id: "home" },
+      h("h1", null, "Explore the Himalayas"),
+      h("p", null, "Discover beautiful mountain trails."),
+      h("a", { href: "#treks" },
+        h("button", null, "Explore Treks")
+      )
+    ),
+
+    h("section", { id: "treks" },
+      h("h2", null, "Popular Treks"),
+
+      h("input", {
+        placeholder: "Search trek...",
+        value: search,
+        onChange: e => setSearch(e.target.value)
+      }),
+
+      h("div", { className: "cards" },
+        filtered.map(t =>
+          h("article", {
+            className: "card",
+            key: t.name
+          },
+            h("img", { src: t.image, alt: t.name }),
+            h("h3", null, t.name),
+            h("p", null, "Location: " + t.location),
+            h("p", null, "Level: " + t.level)
+          )
+        )
+      ),
+
+      filtered.length === 0 &&
+        h("p", null, "No trek found.")
+    ),
+
+    h("section", { id: "register" },
+      h("h2", null, "Create Your Account"),
+
+      h("form", { onSubmit: handleRegister },
+
+        h("input", {
+          type: "text",
+          placeholder: "Enter your name",
+          value: name,
+          required: true,
+          onChange: e => setName(e.target.value)
+        }),
+
+        h("input", {
+          type: "email",
+          placeholder: "Enter your email",
+          value: email,
+          required: true,
+          onChange: e => setEmail(e.target.value)
+        }),
+
+        h("input", {
+          type: "password",
+          placeholder: "Create password (minimum 8 characters)",
+          value: password,
+          minLength: 8,
+          required: true,
+          onChange: e => setPassword(e.target.value)
+        }),
+
+        h("button", { type: "submit" },
+          "Register Now"
+        )
+      ),
+
+      h("p", { role: "status" }, message)
+    ),
+           
+           h("section", { id: "login" },
+  h("h2", null, "Login"),
+
+  h("form", { onSubmit: handleLogin },
+    h("input", {
+      type: "email",
+      name: "email",
+      placeholder: "Enter your email",
+      required: true
+    }),
+
+    h("input", {
+      type: "password",
+      name: "password",
+      placeholder: "Enter your password",
+      required: true
+    }),
+
+    h("button", { type: "submit" }, "Login")
+  ),
+
+  h("p", { role: "status" }, message)
+),
+  h("form", {
+    onSubmit: e => e.preventDefault()
+  },
+    h("input", {
+      type: "email",
+      placeholder: "Enter your email",
+      required: true
+    }),
+    h("input", {
+      type: "password",
+      placeholder: "Enter your password",
+      required: true
+    }),
+    h("button", { type: "submit" }, "Login")
+  )
+),
+
+    h("section", { id: "about" },
+      h("h2", null, "About Us"),
+      h("p", null,
+        "Discover trekking destinations in Himachal Pradesh."
+      )
+    ),
+
+    h("footer", null,
+      "© 2027 Himalayan Trekkers Guide"
+    )
+  );
+}
+
+ReactDOM.createRoot(
+  document.getElementById("root")
+).render(h(App));
