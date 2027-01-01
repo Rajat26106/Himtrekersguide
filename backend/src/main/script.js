@@ -1,6 +1,8 @@
 
 const h = React.createElement;
 
+const API = "https://himtrekersguide.onrender.com/api";
+
 const treks = [
   {
     name: "Triund Trek",
@@ -24,9 +26,6 @@ const treks = [
 
 function App() {
   const [search, setSearch] = React.useState("");
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [loggedInUser, setLoggedInUser] = React.useState(null);
 
@@ -39,71 +38,34 @@ function App() {
     t.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  async function handleLogin(e) {
+  async function handleRegister(e) {
     e.preventDefault();
 
     const form = e.currentTarget;
-    const loginEmail = form.elements.email.value;
-    const loginPassword = form.elements.password.value;
+    const name = form.elements.name.value;
+    const email = form.elements.email.value;
+    const password = form.elements.password.value;
 
-    setMessage("Logging in...");
-
-    try {
-      const response = await fetch(
-        "https://himtrekersguide.onrender.com/api/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email: loginEmail,
-            password: loginPassword
-          })
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setLoggedInUser(data);
-        setMessage("Login successful!");
-      } else {
-        setLoggedInUser(null);
-        setMessage(data.message || "Login failed.");
-      }
-    } catch (error) {
-      setMessage("Server connection failed.");
-    }
-  }
-
-  async function handleRegister(e) {
-    e.preventDefault();
     setMessage("Registering...");
 
     try {
-      const response = await fetch(
-        "https://himtrekersguide.onrender.com/api/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            name: name,
-            email: email,
-            password: password
-          })
-        }
-      );
+      const response = await fetch(API + "/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          password
+        })
+      });
 
       const data = await response.json();
 
       if (response.ok) {
-        setMessage("Registration successful!");
-        setName("");
-        setEmail("");
-        setPassword("");
+        setMessage("Registration successful! Now login.");
+        form.reset();
       } else {
         setMessage(data.message || "Registration failed.");
       }
@@ -112,50 +74,39 @@ function App() {
     }
   }
 
-  async function handleBooking(e) {
+  async function handleLogin(e) {
     e.preventDefault();
 
-    if (!loggedInUser) {
-      setBookingMessage("Please login before booking.");
-      return;
-    }
+    const form = e.currentTarget;
+    const email = form.elements.email.value;
+    const password = form.elements.password.value;
 
-    setBookingMessage("Submitting booking...");
+    setMessage("Logging in...");
 
     try {
-      const response = await fetch(
-        "https://himtrekersguide.onrender.com/api/bookings",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            name: loggedInUser.name,
-            email: loggedInUser.email,
-            trekName: selectedTrek,
-            bookingDate: bookingDate,
-            people: Number(people)
-          })
-        }
-      );
+      const response = await fetch(API + "/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email,
+          password
+        })
+      });
 
       const data = await response.json();
 
       if (response.ok) {
-        setBookingMessage(
-          "Booking request submitted! Booking ID: " + data.bookingId +
-          " | Status: " + data.status
-        );
-        setBookingDate("");
-        setPeople(1);
+        setLoggedInUser(data);
+        setMessage("Login successful!");
+        form.reset();
       } else {
-        setBookingMessage(
-          data.message || "Booking failed. Please try again."
-        );
+        setLoggedInUser(null);
+        setMessage(data.message || "Invalid email or password.");
       }
     } catch (error) {
-      setBookingMessage("Server connection failed. Please try again.");
+      setMessage("Server connection failed.");
     }
   }
 
@@ -165,148 +116,235 @@ function App() {
     setMessage("You have logged out.");
   }
 
+  async function handleBooking(e) {
+    e.preventDefault();
+
+    if (!loggedInUser) {
+      setBookingMessage("Please login first.");
+      return;
+    }
+
+    if (!bookingDate || Number(people) < 1) {
+      setBookingMessage("Please enter valid booking details.");
+      return;
+    }
+
+    setBookingMessage("Submitting booking request...");
+
+    try {
+      const response = await fetch(API + "/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: loggedInUser.name,
+          email: loggedInUser.email,
+          trekName: selectedTrek,
+          bookingDate: bookingDate,
+          people: Number(people)
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setBookingMessage(
+          data.message + " Booking ID: " + data.bookingId +
+          ". Status: " + data.status
+        );
+        setBookingDate("");
+        setPeople(1);
+      } else {
+        setBookingMessage(data.message || "Booking failed.");
+      }
+    } catch (error) {
+      setBookingMessage("Server connection failed. Please try again.");
+    }
+  }
+
+  function chooseTrek(trekName) {
+    setSelectedTrek(trekName);
+    setBookingMessage("");
+    window.location.hash = "booking";
+  }
+
   return h("div", null,
 
+    // NAVIGATION
     h("nav", null,
-      h("div", { className: "logo" },
-        "🏔 Himalayan Trekkers"
-      ),
-      h("div", null,
+      h("h2", null, "Himalayan Trekkers Guide"),
+
+      h("div", { className: "nav-links" },
         h("a", { href: "#home" }, "Home"),
         h("a", { href: "#treks" }, "Treks"),
         h("a", { href: "#register" }, "Register"),
         h("a", { href: "#login" }, "Login"),
         h("a", { href: "#dashboard" }, "Dashboard"),
-        h("a", { href: "#booking" }, "Book Trek"),
-        h("a", { href: "#about" }, "About")
+        h("a", { href: "#about" }, "About"),
+        loggedInUser &&
+          h("a", { href: "#booking" }, "Book Trek")
       )
     ),
 
-    h("header", { className: "hero", id: "home" },
+    // HERO SECTION
+    h("section", {
+      id: "home",
+      className: "hero"
+    },
       h("h1", null, "Explore the Himalayas"),
-      h("p", null, "Discover beautiful mountain trails."),
-      h("a", { href: "#treks" },
-        h("button", null, "Explore Treks")
-      )
+      h("p", null, "Discover beautiful trekking destinations in Himachal Pradesh."),
+      h("a", {
+        href: "#treks",
+        className: "btn"
+      }, "Explore Treks")
     ),
 
-    h("section", { id: "treks" },
+    // TREKS SECTION
+    h("section", {
+      id: "treks",
+      className: "container"
+    },
       h("h2", null, "Popular Treks"),
 
       h("input", {
-        placeholder: "Search trek...",
+        type: "text",
+        placeholder: "Search treks...",
         value: search,
         onChange: e => setSearch(e.target.value)
       }),
 
-      h("div", { className: "cards" },
+      h("div", { className: "trek-container" },
         filtered.map(t =>
-          h("article", {
-            className: "card",
+          h("div", {
+            className: "trek-card",
             key: t.name
           },
-            h("img", { src: t.image, alt: t.name }),
+            h("img", {
+              src: t.image,
+              alt: t.name
+            }),
             h("h3", null, t.name),
             h("p", null, "Location: " + t.location),
-            h("p", null, "Level: " + t.level),
+            h("p", null, "Difficulty: " + t.level),
+
             h("button", {
-              onClick: () => {
-                setSelectedTrek(t.name);
-                window.location.hash = "booking";
-              }
+              type: "button",
+              onClick: () => chooseTrek(t.name)
             }, "Book This Trek")
           )
         )
-      ),
-
-      filtered.length === 0 &&
-        h("p", null, "No trek found.")
+      )
     ),
 
-    h("section", { id: "register" },
-      h("h2", null, "Create Your Account"),
+    // REGISTRATION
+    h("section", {
+      id: "register",
+      className: "form-section"
+    },
+      h("h2", null, "Create Account"),
 
-      h("form", { onSubmit: handleRegister },
-
+      h("form", {
+        onSubmit: handleRegister
+      },
         h("input", {
           type: "text",
-          placeholder: "Enter your name",
-          value: name,
-          required: true,
-          onChange: e => setName(e.target.value)
+          name: "name",
+          placeholder: "Full Name",
+          required: true
         }),
-
-        h("input", {
-          type: "email",
-          placeholder: "Enter your email",
-          value: email,
-          required: true,
-          onChange: e => setEmail(e.target.value)
-        }),
-
-        h("input", {
-          type: "password",
-          placeholder: "Create password (minimum 8 characters)",
-          value: password,
-          minLength: 8,
-          required: true,
-          onChange: e => setPassword(e.target.value)
-        }),
-
-        h("button", { type: "submit" }, "Register Now")
-      ),
-
-      h("p", { role: "status" }, message)
-    ),
-
-    h("section", { id: "login" },
-      h("h2", null, "Login"),
-
-      h("form", { onSubmit: handleLogin },
 
         h("input", {
           type: "email",
           name: "email",
-          placeholder: "Enter your email",
+          placeholder: "Email Address",
           required: true
         }),
 
         h("input", {
           type: "password",
           name: "password",
-          placeholder: "Enter your password",
+          placeholder: "Create Password",
           required: true
         }),
 
-        h("button", { type: "submit" }, "Login")
+        h("button", {
+          type: "submit"
+        }, "Register")
+      )
+    ),
+
+    // LOGIN
+    h("section", {
+      id: "login",
+      className: "form-section"
+    },
+      h("h2", null, "Login"),
+
+      h("form", {
+        onSubmit: handleLogin
+      },
+        h("input", {
+          type: "email",
+          name: "email",
+          placeholder: "Email Address",
+          required: true
+        }),
+
+        h("input", {
+          type: "password",
+          name: "password",
+          placeholder: "Password",
+          required: true
+        }),
+
+        h("button", {
+          type: "submit"
+        }, "Login")
       ),
 
-      h("p", { role: "status" }, message)
+      h("p", null, message)
     ),
 
-    loggedInUser && h("section", { id: "dashboard" },
+    // DASHBOARD
+    loggedInUser && h("section", {
+      id: "dashboard",
+      className: "dashboard"
+    },
       h("h2", null, "Welcome to Your Dashboard!"),
-      h("h3", null, "Hello, " + (loggedInUser.name || "Trekker")),
+      h("h3", null, "Hello, " + loggedInUser.name),
       h("p", null, "Email: " + loggedInUser.email),
       h("p", null, "You are successfully logged in."),
-      h("a", { href: "#booking" }, "Book Your Trek"),
-      h("br"),
-      h("br"),
-      h("button", { onClick: handleLogout }, "Logout")
+
+      h("a", {
+        href: "#booking",
+        className: "btn"
+      }, "Book Your Trek"),
+
+      h("button", {
+        type: "button",
+        onClick: handleLogout
+      }, "Logout")
     ),
 
-    loggedInUser && h("section", { id: "booking" },
+    // BOOKING SECTION
+    loggedInUser && h("section", {
+      id: "booking",
+      className: "form-section"
+    },
       h("h2", null, "Book Your Trek"),
+
       h("p", null, "Name: " + loggedInUser.name),
       h("p", null, "Email: " + loggedInUser.email),
 
-      h("form", { onSubmit: handleBooking },
+      h("form", {
+        onSubmit: handleBooking
+      },
 
         h("label", null, "Select Trek"),
 
         h("select", {
           value: selectedTrek,
-          required: true,
           onChange: e => setSelectedTrek(e.target.value)
         },
           treks.map(t =>
@@ -317,51 +355,53 @@ function App() {
           )
         ),
 
-        h("br"),
-        h("br"),
-
         h("label", null, "Booking Date"),
 
         h("input", {
           type: "date",
           value: bookingDate,
           min: new Date().toLocaleDateString("en-CA"),
-          required: true,
-          onChange: e => setBookingDate(e.target.value)
+          onChange: e => setBookingDate(e.target.value),
+          required: true
         }),
-
-        h("br"),
-        h("br"),
 
         h("label", null, "Number of People"),
 
         h("input", {
           type: "number",
-          min: 1,
-          max: 20,
+          min: "1",
+          max: "20",
           value: people,
-          required: true,
-          onChange: e => setPeople(e.target.value)
+          onChange: e => setPeople(e.target.value),
+          required: true
         }),
 
-        h("br"),
-        h("br"),
-
-        h("button", { type: "submit" }, "Submit Booking")
+        h("button", {
+          type: "submit"
+        }, "Submit Booking")
       ),
 
-      h("p", { role: "status" }, bookingMessage)
-    ),
+      h("p", null, bookingMessage),
 
-    h("section", { id: "about" },
-      h("h2", null, "About Us"),
       h("p", null,
-        "Discover trekking destinations in Himachal Pradesh."
+        "Booking requests remain pending until reviewed and confirmed by the trek operator. Minors must have parent or guardian approval."
       )
     ),
 
+    // ABOUT
+    h("section", {
+      id: "about",
+      className: "about"
+    },
+      h("h2", null, "About Us"),
+      h("p", null,
+        "Himalayan Trekkers Guide helps visitors discover trekking destinations in Himachal Pradesh."
+      )
+    ),
+
+    // FOOTER
     h("footer", null,
-      "© 2027 Himalayan Trekkers Guide"
+      h("p", null, "© 2027 Himalayan Trekkers Guide. All Rights Reserved.")
     )
   );
 }
