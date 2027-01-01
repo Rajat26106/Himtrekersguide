@@ -20,9 +20,14 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(
+        JwtService jwtService,
+        UserRepository userRepository
+    ) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -38,18 +43,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 String token = header.substring(7);
                 Claims claims = jwtService.extractClaims(token);
-
                 String email = claims.getSubject();
-                String role = claims.get("role", String.class);
 
-                if (email != null && role != null &&
-                    (role.equals("USER") || role.equals("ADMIN"))) {
+                User user = userRepository.findByEmail(email)
+                    .orElse(null);
+
+                if (user != null &&
+                    ("USER".equals(user.getRole()) ||
+                     "ADMIN".equals(user.getRole()))) {
 
                     var authentication =
                         new UsernamePasswordAuthenticationToken(
-                            email,
+                            user.getEmail(),
                             null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                            List.of(new SimpleGrantedAuthority(
+                                "ROLE_" + user.getRole()
+                            ))
                         );
 
                     SecurityContextHolder.getContext()
