@@ -117,3 +117,77 @@ footer {
   padding: 20px;
   text-align: center;
 }
+.form-section,
+.dashboard {
+  display: block;
+  background: white;
+  max-width: 650px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px #0002;
+  text-align: center;
+}
+
+.form-section h2,
+.dashboard h2 {
+  margin-bottom: 20px;
+  color: #123729;
+}
+
+.form-section label {
+  display: block;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.form-section select {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  margin: 12px auto;
+  border: 1px solid #aaa;
+  border-radius: 8px;
+}
+
+.form-section button,
+.dashboard button {
+  margin: 12px;
+}
+
+.trek-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.trek-card {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px #0002;
+}
+
+.trek-card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.trek-card h3,
+.trek-card p {
+  margin: 12px;
+}
+
+.btn {
+  display: inline-block;
+  background: #23834b;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin: 12px;
+}
