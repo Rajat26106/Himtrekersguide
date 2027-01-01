@@ -117,3 +117,39 @@ footer {
   padding: 20px;
   text-align: center;
 }
+
+.dashboard,
+.form-section {
+  background: white;
+  max-width: 650px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px #0002;
+  text-align: center;
+}
+
+.dashboard h2,
+.form-section h2 {
+  margin-bottom: 20px;
+}
+
+.dashboard button,
+.form-section button {
+  margin: 12px;
+}
+
+.form-section label {
+  display: block;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.form-section select {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px;
+  margin: 12px auto;
+  border: 1px solid #aaa;
+  border-radius: 8px;
+}
