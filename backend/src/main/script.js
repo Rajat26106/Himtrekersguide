@@ -55,9 +55,13 @@ const [loggedInUser, setLoggedInUser] = React.useState(null);
 
     const data = await response.json();
     setMessage(data.message || "Login failed.");
+    if (response.ok) {
+  setLoggedInUser(data);
+    }
 
   } catch (error) {
     setMessage("Server connection failed.");
+  
   }
   }
 
