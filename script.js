@@ -28,37 +28,49 @@ function App() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [message, setMessage] = React.useState("");
+  const [loggedInUser, setLoggedInUser] = React.useState(null);
 
   const filtered = treks.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
+
   async function handleLogin(e) {
-  e.preventDefault();
+    e.preventDefault();
 
-  const form = e.currentTarget;
-  const email = form.elements.email.value;
-  const password = form.elements.password.value;
+    const form = e.currentTarget;
+    const loginEmail = form.elements.email.value;
+    const loginPassword = form.elements.password.value;
 
-  setMessage("Logging in...");
+    setMessage("Logging in...");
 
-  try {
-    const response = await fetch(
-      "https://himtrekersguide.onrender.com/api/login",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ email, password })
+    try {
+      const response = await fetch(
+        "https://himtrekersguide.onrender.com/api/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: loginEmail,
+            password: loginPassword
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setLoggedInUser(data);
+        setMessage("Login successful!");
+      } else {
+        setLoggedInUser(null);
+        setMessage(data.message || "Login failed.");
       }
-    );
 
-    const data = await response.json();
-    setMessage(data.message || "Login failed.");
-
-  } catch (error) {
-    setMessage("Server connection failed.");
-  }
+    } catch (error) {
+      setMessage("Server connection failed.");
+    }
   }
 
   async function handleRegister(e) {
@@ -66,17 +78,20 @@ function App() {
     setMessage("Registering...");
 
     try {
-      const response = await fetch("https://himtrekersguide.onrender.com/api/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          name: name,
-          email: email,
-          password: password
-        })
-      });
+      const response = await fetch(
+        "https://himtrekersguide.onrender.com/api/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: name,
+            email: email,
+            password: password
+          })
+        }
+      );
 
       const data = await response.json();
 
@@ -94,6 +109,11 @@ function App() {
     }
   }
 
+  function handleLogout() {
+    setLoggedInUser(null);
+    setMessage("You have logged out.");
+  }
+
   return h("div", null,
 
     h("nav", null,
@@ -105,6 +125,7 @@ function App() {
         h("a", { href: "#treks" }, "Treks"),
         h("a", { href: "#register" }, "Register"),
         h("a", { href: "#login" }, "Login"),
+        h("a", { href: "#dashboard" }, "Dashboard"),
         h("a", { href: "#about" }, "About")
       )
     ),
@@ -174,38 +195,44 @@ function App() {
           onChange: e => setPassword(e.target.value)
         }),
 
-        h("button", { type: "submit" },
-          "Register Now"
-        )
+        h("button", { type: "submit" }, "Register Now")
       ),
 
       h("p", { role: "status" }, message)
     ),
-           
-           h("section", { id: "login" },
-  h("h2", null, "Login"),
 
-  h("form", { onSubmit: handleLogin },
-    h("input", {
-      type: "email",
-      name: "email",
-      placeholder: "Enter your email",
-      required: true
-    }),
+    h("section", { id: "login" },
+      h("h2", null, "Login"),
 
-    h("input", {
-      type: "password",
-      name: "password",
-      placeholder: "Enter your password",
-      required: true
-    }),
+      h("form", { onSubmit: handleLogin },
 
-    h("button", { type: "submit" }, "Login")
-  ),
+        h("input", {
+          type: "email",
+          name: "email",
+          placeholder: "Enter your email",
+          required: true
+        }),
 
-  h("p", { role: "status" }, message)
-),
-  
+        h("input", {
+          type: "password",
+          name: "password",
+          placeholder: "Enter your password",
+          required: true
+        }),
+
+        h("button", { type: "submit" }, "Login")
+      ),
+
+      h("p", { role: "status" }, message)
+    ),
+
+    loggedInUser && h("section", { id: "dashboard" },
+      h("h2", null, "Welcome to Your Dashboard!"),
+      h("h3", null, "Hello, " + (loggedInUser.name || "Trekker")),
+      h("p", null, "Email: " + loggedInUser.email),
+      h("p", null, "You are successfully logged in."),
+      h("button", { onClick: handleLogout }, "Logout")
+    ),
 
     h("section", { id: "about" },
       h("h2", null, "About Us"),
