@@ -280,6 +280,13 @@ function App() {
       h("h3", null, "Hello, " + loggedInUser.name),
       h("p", null, "Email: " + loggedInUser.email),
       h("p", null, "You are successfully logged in."),
+                      h("p", {
+  style: {
+    color: "red",
+    fontSize: "22px",
+    fontWeight: "bold"
+  }
+}, "TEST BUTTON BELOW"),
 
       h("button", {
         type: "button",
