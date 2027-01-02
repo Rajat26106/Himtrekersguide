@@ -1,3 +1,4 @@
+
 const h = React.createElement;
 
 const API = "https://himtrekersguide.onrender.com/api";
@@ -38,6 +39,7 @@ function App() {
   const [adminBookings, setAdminBookings] = React.useState([]);
   const [adminMessage, setAdminMessage] = React.useState("");
   const [showAdmin, setShowAdmin] = React.useState(false);
+  const [processingId, setProcessingId] = React.useState(null);
 
   const isAdmin = loggedInUser?.role === "ADMIN";
 
@@ -179,6 +181,68 @@ function App() {
     }
   }
 
+  // CONFIRM / REJECT BOOKING
+
+  async function updateBookingStatus(id, action) {
+    if (!isAdmin || processingId !== null) return;
+
+    const actionText =
+      action === "confirm" ? "Confirm" : "Reject";
+
+    if (!window.confirm(actionText + " this booking?")) {
+      return;
+    }
+
+    setProcessingId(id);
+    setAdminMessage("Updating booking...");
+
+    try {
+      const response = await fetch(
+        API + "/admin/bookings/" + id + "/" + action,
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + loggedInUser.token
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setAdminMessage(data.message || "Booking update failed.");
+        return;
+      }
+
+      setAdminMessage(data.message || "Booking updated.");
+
+      // Refresh booking list
+
+      const refreshResponse = await fetch(
+        API + "/admin/bookings",
+        {
+          method: "GET",
+          headers: {
+            "Authorization": "Bearer " + loggedInUser.token
+          }
+        }
+      );
+
+      if (refreshResponse.ok) {
+        const updatedBookings = await refreshResponse.json();
+
+        if (Array.isArray(updatedBookings)) {
+          setAdminBookings(updatedBookings);
+        }
+      }
+
+    } catch (error) {
+      setAdminMessage("Server connection failed.");
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
   // ADMIN STATISTICS
 
   const pendingBookings = adminBookings.filter(b =>
@@ -187,6 +251,10 @@ function App() {
 
   const confirmedBookings = adminBookings.filter(b =>
     String(b.status).toLowerCase() === "confirmed"
+  ).length;
+
+  const cancelledBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "cancelled"
   ).length;
 
   // BOOKING
@@ -471,6 +539,11 @@ function App() {
         h("div", { className: "stat-card" },
           h("p", null, "Confirmed Bookings"),
           h("h3", null, confirmedBookings)
+        ),
+
+        h("div", { className: "stat-card" },
+          h("p", null, "Cancelled Bookings"),
+          h("h3", null, cancelledBookings)
         )
       ),
 
@@ -489,15 +562,23 @@ function App() {
 
           h("thead", null,
             h("tr", null,
-              ["ID", "Name", "Email", "Trek",
-               "Date", "People", "Status"]
-                .map(title =>
-                  h("th", { key: title }, title)
-                )
+              [
+                "ID",
+                "Name",
+                "Email",
+                "Trek",
+                "Date",
+                "People",
+                "Status",
+                "Action"
+              ].map(title =>
+                h("th", { key: title }, title)
+              )
             )
           ),
 
           h("tbody", null,
+
             adminBookings.map(b =>
               h("tr", { key: b.id },
 
@@ -510,7 +591,37 @@ function App() {
 
                 h("td", {
                   className: String(b.status).toLowerCase()
-                }, b.status)
+                }, b.status),
+
+                // CONFIRM / REJECT BUTTONS
+
+                h("td", null,
+
+                  String(b.status).toUpperCase() === "PENDING" ?
+
+                    h("div", null,
+
+                      h("button", {
+                        type: "button",
+                        disabled: processingId === b.id,
+                        onClick: () =>
+                          updateBookingStatus(b.id, "confirm")
+                      },
+                        processingId === b.id ?
+                          "Please wait..." : "Confirm"
+                      ),
+
+                      h("button", {
+                        type: "button",
+                        disabled: processingId === b.id,
+                        onClick: () =>
+                          updateBookingStatus(b.id, "reject")
+                      }, "Reject")
+
+                    ) :
+
+                    h("span", null, "Processed")
+                )
               )
             )
           )
