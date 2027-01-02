@@ -1,4 +1,3 @@
-
 package com.trekkers;
 
 import org.springframework.context.annotation.Bean;
@@ -31,20 +30,43 @@ public class SecurityConfig {
         http
             .cors(cors -> {})
             .csrf(csrf -> csrf.disable())
+
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
                     SessionCreationPolicy.STATELESS
                 )
             )
+
             .authorizeHttpRequests(auth -> auth
 
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.OPTIONS, "/**")
+                    .permitAll()
 
+                // Public website pages and SEO files
                 .requestMatchers(
                     "/",
                     "/index.html",
                     "/style.css",
                     "/script.js",
+                    "/favicon.ico",
+                    "/robots.txt",
+                    "/sitemap.xml",
+                    "/error"
+                ).permitAll()
+
+                // Public static resources
+                .requestMatchers(
+                    "/**/*.css",
+                    "/**/*.js",
+                    "/**/*.png",
+                    "/**/*.jpg",
+                    "/**/*.jpeg",
+                    "/**/*.webp",
+                    "/**/*.svg"
+                ).permitAll()
+
+                // Public APIs
+                .requestMatchers(
                     "/api/health",
                     "/api/register",
                     "/api/login"
@@ -55,11 +77,14 @@ public class SecurityConfig {
                     "/api/bookings"
                 ).permitAll()
 
+                // Admin APIs
                 .requestMatchers("/api/admin/**")
                     .hasRole("ADMIN")
 
+                // Other APIs require authentication
                 .anyRequest().authenticated()
             )
+
             .addFilterBefore(
                 jwtFilter,
                 UsernamePasswordAuthenticationFilter.class
@@ -79,7 +104,11 @@ public class SecurityConfig {
         ));
 
         config.setAllowedMethods(List.of(
-            "GET", "POST", "PUT", "DELETE", "OPTIONS"
+            "GET",
+            "POST",
+            "PUT",
+            "DELETE",
+            "OPTIONS"
         ));
 
         config.setAllowedHeaders(List.of(
