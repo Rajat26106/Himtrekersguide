@@ -24,11 +24,13 @@ public class AdminController {
         this.mailSender = mailSender;
     }
 
+    // Get all bookings
     @GetMapping("/bookings")
     public List<Booking> getAllBookings() {
         return bookingRepository.findAll();
     }
 
+    // Confirm booking and send email
     @PostMapping("/bookings/{id}/confirm")
     public ResponseEntity<?> confirmBooking(@PathVariable Long id) {
 
@@ -54,6 +56,7 @@ public class AdminController {
 
             message.setTo(booking.getEmail());
             message.setSubject("Your Trek Booking is Confirmed!");
+
             message.setText(
                 "Hello " + booking.getName() + ",\n\n" +
                 "Congratulations! Your booking has been confirmed.\n\n" +
@@ -78,6 +81,7 @@ public class AdminController {
         }
     }
 
+    // Reject booking and send cancellation email
     @PostMapping("/bookings/{id}/reject")
     public ResponseEntity<?> rejectBooking(@PathVariable Long id) {
 
@@ -98,8 +102,33 @@ public class AdminController {
         booking.setStatus("CANCELLED");
         bookingRepository.save(booking);
 
-        return ResponseEntity.ok(
-            Map.of("message", "Booking cancelled successfully")
-        );
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+
+            message.setTo(booking.getEmail());
+            message.setSubject("Your Trek Booking Has Been Cancelled");
+
+            message.setText(
+                "Hello " + booking.getName() + ",\n\n" +
+                "We are sorry to inform you that your booking has been cancelled.\n\n" +
+                "Trek: " + booking.getTrekName() + "\n" +
+                "Booking Date: " + booking.getBookingDate() + "\n" +
+                "People: " + booking.getPeople() + "\n\n" +
+                "For further assistance, please contact us.\n\n" +
+                "Himalayan Trekkers Guide"
+            );
+
+            mailSender.send(message);
+
+            return ResponseEntity.ok(
+                Map.of("message", "Booking cancelled and email sent")
+            );
+
+        } catch (Exception e) {
+            return ResponseEntity.ok(
+                Map.of("message",
+                    "Booking cancelled, but email could not be sent")
+            );
+        }
     }
 }
