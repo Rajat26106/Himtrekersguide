@@ -33,9 +33,7 @@ function App() {
 
   const [loggedInUser, setLoggedInUser] = React.useState(null);
 
-  const [selectedTrek, setSelectedTrek] =
-    React.useState("Triund Trek");
-
+  const [selectedTrek, setSelectedTrek] = React.useState("Triund Trek");
   const [bookingDate, setBookingDate] = React.useState("");
   const [people, setPeople] = React.useState("1");
   const [bookingMessage, setBookingMessage] = React.useState("");
@@ -43,6 +41,7 @@ function App() {
   const [adminBookings, setAdminBookings] = React.useState([]);
   const [adminMessage, setAdminMessage] = React.useState("");
   const [showAdmin, setShowAdmin] = React.useState(false);
+  const [processingId, setProcessingId] = React.useState(null);
 
   const isAdmin = loggedInUser?.role === "ADMIN";
 
@@ -54,15 +53,12 @@ function App() {
 
   async function handleRegister(e) {
     e.preventDefault();
-
     setMessage("Registering...");
 
     try {
       const response = await fetch(API + "/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password })
       });
 
@@ -97,9 +93,7 @@ function App() {
     try {
       const response = await fetch(API + "/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: loginEmail,
           password: loginPassword
@@ -152,11 +146,10 @@ function App() {
     setAdminMessage("");
     setShowAdmin(false);
     setMessage("You have logged out.");
-
     window.location.hash = "home";
   }
 
-  // ADMIN DASHBOARD
+  // LOAD ADMIN BOOKINGS
 
   async function openAdmin() {
     if (!isAdmin || !loggedInUser?.token) {
@@ -165,7 +158,6 @@ function App() {
     }
 
     setShowAdmin(true);
-    setAdminBookings([]);
     setAdminMessage("Loading bookings...");
 
     setTimeout(() => {
@@ -173,6 +165,10 @@ function App() {
         ?.scrollIntoView({ behavior: "smooth" });
     }, 100);
 
+    await loadAdminBookings();
+  }
+
+  async function loadAdminBookings() {
     try {
       const response = await fetch(API + "/admin/bookings", {
         method: "GET",
@@ -187,24 +183,77 @@ function App() {
             ? "Admin permission denied."
             : "Unable to load bookings."
         );
-        return;
+        return false;
       }
 
       const data = await response.json();
 
       if (!Array.isArray(data)) {
         setAdminMessage("Invalid booking response.");
-        return;
+        return false;
       }
 
       setAdminBookings(data);
-
       setAdminMessage(
         data.length === 0 ? "No bookings found." : ""
       );
 
+      return true;
+
     } catch (error) {
       setAdminMessage("Server connection failed.");
+      return false;
+    }
+  }
+
+  // CONFIRM / REJECT BOOKING
+
+  async function updateBookingStatus(id, action) {
+    if (!loggedInUser?.token || !isAdmin) {
+      setAdminMessage("Admin access required.");
+      return;
+    }
+
+    const actionText = action === "confirm" ? "confirm" : "cancel";
+
+    if (!window.confirm("Are you sure you want to " + actionText + " this booking?")) {
+      return;
+    }
+
+    setProcessingId(id);
+    setAdminMessage("Processing booking...");
+
+    try {
+      const response = await fetch(
+        API + "/admin/bookings/" + id + "/" + action,
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + loggedInUser.token
+          }
+        }
+      );
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (error) {}
+
+      if (!response.ok) {
+        setAdminMessage(data.message || "Unable to update booking.");
+        return;
+      }
+
+      setAdminMessage(
+        data.message || "Booking updated successfully."
+      );
+
+      await loadAdminBookings();
+
+    } catch (error) {
+      setAdminMessage("Server connection failed.");
+    } finally {
+      setProcessingId(null);
     }
   }
 
@@ -218,7 +267,11 @@ function App() {
     String(b.status).toLowerCase() === "confirmed"
   ).length;
 
-  // BOOKING
+  const cancelledBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "cancelled"
+  ).length;
+
+  // USER BOOKING
 
   async function handleBooking(e) {
     e.preventDefault();
@@ -361,11 +414,9 @@ function App() {
               src: t.image,
               alt: t.name
             }),
-
             h("h3", null, t.name),
             h("p", null, "Location: " + t.location),
             h("p", null, "Difficulty: " + t.level),
-
             h("button", {
               type: "button",
               onClick: () => chooseTrek(t.name)
@@ -394,7 +445,6 @@ function App() {
           required: true,
           onChange: e => setName(e.target.value)
         }),
-
         h("input", {
           type: "email",
           placeholder: "Email Address",
@@ -402,7 +452,6 @@ function App() {
           required: true,
           onChange: e => setEmail(e.target.value)
         }),
-
         h("input", {
           type: "password",
           placeholder: "Create Password",
@@ -411,10 +460,7 @@ function App() {
           required: true,
           onChange: e => setPassword(e.target.value)
         }),
-
-        h("button", {
-          type: "submit"
-        }, "Register Now")
+        h("button", { type: "submit" }, "Register Now")
       ),
 
       h("p", { role: "status" }, message)
@@ -435,17 +481,13 @@ function App() {
           placeholder: "Email Address",
           required: true
         }),
-
         h("input", {
           type: "password",
           name: "password",
           placeholder: "Password",
           required: true
         }),
-
-        h("button", {
-          type: "submit"
-        }, "Login")
+        h("button", { type: "submit" }, "Login")
       ),
 
       h("p", { role: "status" }, message)
@@ -459,7 +501,6 @@ function App() {
     },
       h("h2", null, "Welcome to Your Dashboard!"),
       h("h3", null, "Hello, " + loggedInUser.name),
-
       h("p", null, "Email: " + loggedInUser.email),
       h("p", null, "Role: " + loggedInUser.role),
       h("p", null, "You are successfully logged in."),
@@ -506,6 +547,11 @@ function App() {
         h("div", { className: "stat-card" },
           h("p", null, "Confirmed Bookings"),
           h("h3", null, confirmedBookings)
+        ),
+
+        h("div", { className: "stat-card" },
+          h("p", null, "Cancelled Bookings"),
+          h("h3", null, cancelledBookings)
         )
       ),
 
@@ -524,7 +570,7 @@ function App() {
           h("thead", null,
             h("tr", null,
               ["ID", "Name", "Email", "Trek",
-               "Date", "People", "Status"]
+               "Date", "People", "Status", "Action"]
                 .map(title =>
                   h("th", { key: title }, title)
                 )
@@ -532,8 +578,11 @@ function App() {
           ),
 
           h("tbody", null,
-            adminBookings.map(b =>
-              h("tr", { key: b.id },
+            adminBookings.map(b => {
+              const isPending =
+                String(b.status).toLowerCase() === "pending";
+
+              return h("tr", { key: b.id },
 
                 h("td", null, b.id),
                 h("td", null, b.name),
@@ -541,9 +590,34 @@ function App() {
                 h("td", null, b.trekName),
                 h("td", null, b.bookingDate),
                 h("td", null, b.people),
-                h("td", null, b.status)
-              )
-            )
+                h("td", null, b.status),
+
+                h("td", null,
+                  isPending
+                    ? h("div", { className: "booking-actions" },
+
+                        h("button", {
+                          type: "button",
+                          disabled: processingId === b.id,
+                          onClick: () =>
+                            updateBookingStatus(b.id, "confirm")
+                        },
+                          processingId === b.id
+                            ? "Please wait..."
+                            : "Confirm"
+                        ),
+
+                        h("button", {
+                          type: "button",
+                          disabled: processingId === b.id,
+                          onClick: () =>
+                            updateBookingStatus(b.id, "reject")
+                        }, "Reject")
+                      )
+                    : h("span", null, "Processed")
+                )
+              );
+            })
           )
         )
       )
@@ -597,9 +671,7 @@ function App() {
           onChange: e => setPeople(e.target.value)
         }),
 
-        h("button", {
-          type: "submit"
-        }, "Submit Booking")
+        h("button", { type: "submit" }, "Submit Booking")
       ),
 
       h("p", { role: "status" }, bookingMessage)
