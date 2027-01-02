@@ -1,4 +1,3 @@
-
 package com.trekkers;
 
 import org.springframework.web.bind.annotation.*;
@@ -24,13 +23,11 @@ public class AdminController {
         this.mailSender = mailSender;
     }
 
-    // Get all bookings
     @GetMapping("/bookings")
     public List<Booking> getAllBookings() {
         return bookingRepository.findAll();
     }
 
-    // Confirm booking and send email
     @PostMapping("/bookings/{id}/confirm")
     public ResponseEntity<?> confirmBooking(@PathVariable Long id) {
 
@@ -42,8 +39,7 @@ public class AdminController {
 
         Booking booking = result.get();
 
-        if (!"PENDING".equalsIgnoreCase(booking.getStatus())
-                && !"Pending".equalsIgnoreCase(booking.getStatus())) {
+        if (!"PENDING".equalsIgnoreCase(booking.getStatus())) {
             return ResponseEntity.badRequest()
                     .body(Map.of("message", "Booking already processed"));
         }
@@ -54,6 +50,7 @@ public class AdminController {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
 
+            message.setFrom(System.getenv("MAIL_USERNAME"));
             message.setTo(booking.getEmail());
             message.setSubject("Your Trek Booking is Confirmed!");
 
@@ -69,11 +66,17 @@ public class AdminController {
 
             mailSender.send(message);
 
+            System.out.println("CONFIRMATION EMAIL SENT for booking: " + id);
+
             return ResponseEntity.ok(
                 Map.of("message", "Booking confirmed and email sent")
             );
 
         } catch (Exception e) {
+            System.err.println("CONFIRM EMAIL ERROR: "
+                    + e.getClass().getSimpleName()
+                    + " - " + e.getMessage());
+
             return ResponseEntity.ok(
                 Map.of("message",
                     "Booking confirmed, but email could not be sent")
@@ -81,7 +84,6 @@ public class AdminController {
         }
     }
 
-    // Reject booking and send cancellation email
     @PostMapping("/bookings/{id}/reject")
     public ResponseEntity<?> rejectBooking(@PathVariable Long id) {
 
@@ -93,8 +95,7 @@ public class AdminController {
 
         Booking booking = result.get();
 
-        if (!"PENDING".equalsIgnoreCase(booking.getStatus())
-                && !"Pending".equalsIgnoreCase(booking.getStatus())) {
+        if (!"PENDING".equalsIgnoreCase(booking.getStatus())) {
             return ResponseEntity.badRequest()
                     .body(Map.of("message", "Booking already processed"));
         }
@@ -105,6 +106,7 @@ public class AdminController {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
 
+            message.setFrom(System.getenv("MAIL_USERNAME"));
             message.setTo(booking.getEmail());
             message.setSubject("Your Trek Booking Has Been Cancelled");
 
@@ -120,11 +122,17 @@ public class AdminController {
 
             mailSender.send(message);
 
+            System.out.println("CANCELLATION EMAIL SENT for booking: " + id);
+
             return ResponseEntity.ok(
                 Map.of("message", "Booking cancelled and email sent")
             );
 
         } catch (Exception e) {
+            System.err.println("CANCEL EMAIL ERROR: "
+                    + e.getClass().getSimpleName()
+                    + " - " + e.getMessage());
+
             return ResponseEntity.ok(
                 Map.of("message",
                     "Booking cancelled, but email could not be sent")
