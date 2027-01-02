@@ -1,3 +1,4 @@
+
 package com.trekkers;
 
 import jakarta.persistence.*;
@@ -16,7 +17,8 @@ public class Booking {
     private String trekName;
     private LocalDate bookingDate;
     private int people;
-    private String status = "Pending";
+
+    private String status = "PENDING";
 
     public Booking() {
     }
