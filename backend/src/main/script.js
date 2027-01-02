@@ -157,9 +157,7 @@ function App() {
       });
 
       if (!response.ok) {
-        setAdminMessage(
-          "Unable to load bookings. Please login again."
-        );
+        setAdminMessage("Unable to load bookings.");
         return;
       }
 
@@ -171,13 +169,25 @@ function App() {
       }
 
       setAdminBookings(data);
+
       setAdminMessage(
         data.length === 0 ? "No bookings found." : ""
       );
+
     } catch (error) {
       setAdminMessage("Server connection failed.");
     }
   }
+
+  // ADMIN STATISTICS
+
+  const pendingBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "pending"
+  ).length;
+
+  const confirmedBookings = adminBookings.filter(b =>
+    String(b.status).toLowerCase() === "confirmed"
+  ).length;
 
   // BOOKING
 
@@ -224,6 +234,7 @@ function App() {
 
         setBookingDate("");
         setPeople(1);
+
       } else {
         setBookingMessage(data.message || "Booking failed.");
       }
@@ -287,9 +298,11 @@ function App() {
 
     h("section", { id: "home", className: "hero" },
       h("h1", null, "Explore the Himalayas"),
+
       h("p", null,
         "Discover beautiful trekking destinations in Himachal Pradesh."
       ),
+
       h("a", {
         href: "#treks",
         className: "btn"
@@ -311,7 +324,12 @@ function App() {
       h("div", { className: "trek-container" },
         filtered.map(t =>
           h("div", { className: "trek-card", key: t.name },
-            h("img", { src: t.image, alt: t.name }),
+
+            h("img", {
+              src: t.image,
+              alt: t.name
+            }),
+
             h("h3", null, t.name),
             h("p", null, "Location: " + t.location),
             h("p", null, "Difficulty: " + t.level),
@@ -355,7 +373,9 @@ function App() {
           required: true
         }),
 
-        h("button", { type: "submit" }, "Register")
+        h("button", {
+          type: "submit"
+        }, "Register")
       ),
 
       h("p", null, message)
@@ -384,7 +404,9 @@ function App() {
           required: true
         }),
 
-        h("button", { type: "submit" }, "Login")
+        h("button", {
+          type: "submit"
+        }, "Login")
       ),
 
       h("p", null, message)
@@ -397,7 +419,9 @@ function App() {
       className: "dashboard"
     },
       h("h2", null, "Welcome to Your Dashboard!"),
+
       h("h3", null, "Hello, " + loggedInUser.name),
+
       h("p", null, "Email: " + loggedInUser.email),
       h("p", null, "Role: " + loggedInUser.role),
       h("p", null, "You are successfully logged in."),
@@ -406,6 +430,7 @@ function App() {
         type: "button",
         onClick: () => {
           window.location.hash = "booking";
+
           document.getElementById("booking")
             ?.scrollIntoView({ behavior: "smooth" });
         }
@@ -426,14 +451,27 @@ function App() {
 
     isAdmin && showAdmin && h("section", {
       id: "admin",
-      className: "dashboard"
+      className: "admin-dashboard"
     },
+
       h("h2", null, "Admin Dashboard"),
 
-      h("h3", null, "All Booking Requests"),
+      h("div", { className: "admin-stats" },
 
-      h("p", null,
-        "Total Bookings: " + adminBookings.length
+        h("div", { className: "stat-card" },
+          h("p", null, "Total Bookings"),
+          h("h3", null, adminBookings.length)
+        ),
+
+        h("div", { className: "stat-card" },
+          h("p", null, "Pending Bookings"),
+          h("h3", null, pendingBookings)
+        ),
+
+        h("div", { className: "stat-card" },
+          h("p", null, "Confirmed Bookings"),
+          h("h3", null, confirmedBookings)
+        )
       ),
 
       h("button", {
@@ -443,19 +481,38 @@ function App() {
 
       h("p", null, adminMessage),
 
-      h("div", { className: "trek-container" },
-        adminBookings.map(b =>
-          h("div", {
-            className: "trek-card",
-            key: b.id
-          },
-            h("h3", null, "Booking #" + b.id),
-            h("p", null, "Name: " + b.name),
-            h("p", null, "Email: " + b.email),
-            h("p", null, "Trek: " + b.trekName),
-            h("p", null, "Date: " + b.bookingDate),
-            h("p", null, "People: " + b.people),
-            h("p", null, "Status: " + b.status)
+      h("h2", null, "Booking History"),
+
+      h("div", { className: "admin-table" },
+
+        h("table", null,
+
+          h("thead", null,
+            h("tr", null,
+              ["ID", "Name", "Email", "Trek",
+               "Date", "People", "Status"]
+                .map(title =>
+                  h("th", { key: title }, title)
+                )
+            )
+          ),
+
+          h("tbody", null,
+            adminBookings.map(b =>
+              h("tr", { key: b.id },
+
+                h("td", null, b.id),
+                h("td", null, b.name),
+                h("td", null, b.email),
+                h("td", null, b.trekName),
+                h("td", null, b.bookingDate),
+                h("td", null, b.people),
+
+                h("td", {
+                  className: String(b.status).toLowerCase()
+                }, b.status)
+              )
+            )
           )
         )
       )
@@ -467,11 +524,14 @@ function App() {
       id: "booking",
       className: "form-section"
     },
+
       h("h2", null, "Book Your Trek"),
+
       h("p", null, "Name: " + loggedInUser.name),
       h("p", null, "Email: " + loggedInUser.email),
 
       h("form", { onSubmit: handleBooking },
+
         h("label", null, "Select Trek"),
 
         h("select", {
@@ -520,8 +580,12 @@ function App() {
 
     // ABOUT
 
-    h("section", { id: "about", className: "about" },
+    h("section", {
+      id: "about",
+      className: "about"
+    },
       h("h2", null, "About Us"),
+
       h("p", null,
         "Himalayan Trekkers Guide helps visitors discover trekking destinations in Himachal Pradesh."
       )
