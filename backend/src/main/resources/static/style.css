@@ -170,3 +170,98 @@ footer {
     min-height: 350px;
   }
 }
+/* ADMIN DASHBOARD */
+
+.admin-dashboard {
+  max-width: 1200px;
+  margin: 25px auto;
+  padding: 25px;
+  background: #f1f5f2;
+  border-radius: 15px;
+}
+
+.admin-dashboard h2 {
+  color: #123729;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.stat-card {
+  background: white;
+  padding: 22px;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px #0002;
+  text-align: center;
+}
+
+.stat-card h3 {
+  color: #23834b;
+  font-size: 30px;
+  margin: 10px 0;
+}
+
+.stat-card p {
+  color: #183b2d;
+  font-size: 15px;
+}
+
+.admin-table {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.admin-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.admin-table th {
+  background: #123729;
+  color: white;
+}
+
+.admin-table tr:hover {
+  background: #e8f5e9;
+}
+
+.pending {
+  color: #b77900;
+  font-weight: bold;
+}
+
+.confirmed {
+  color: #23834b;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard {
+    padding: 12px;
+  }
+
+  .admin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stat-card {
+    padding: 15px;
+  }
+} 
